@@ -1,0 +1,152 @@
+---
+title: "Air Quality and Health Outcomes - Data Preparation"
+author: "Group 11"
+output: html_document
+---
+
+## Project Overview
+
+The objective of this project is to examine how accurately air quality measures can predict respiratory and cardiovascular health outcomes. We will compare three machine learning methods: multiple linear regression, LASSO regression, and random forest regression.
+
+## Load Packages
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(caret)
+library(here)
+```
+
+## Import Data
+
+The Air Quality and Health Impact Dataset was obtained from Kaggle. We first examine the dimensions, variable types, and summary statistics of the dataset.
+
+```{r}
+air_data <- read.csv(here("data", "air_quality_health_impact_data.csv"))
+
+dim(air_data)
+str(air_data)
+summary(air_data)
+```
+
+## Data Cleaning
+
+We check the dataset for missing values and duplicate observations before selecting the variables relevant to our research question.
+
+```{r}
+colSums(is.na(air_data))
+
+sum(duplicated(air_data))
+```
+
+### Variable Selection
+
+Six continuous numerical variables are selected as predictors: AQI, PM10, PM2_5, NO2, SO2, and O3.
+
+The two outcomes, RespiratoryCases and CardiovascularCases, are discrete numerical variables representing counts of health cases. Separate regression models will be developed for each outcome.
+
+```{r}
+air_clean <- air_data %>%
+  select(AQI, PM10, PM2_5, NO2, SO2, O3,
+         RespiratoryCases, CardiovascularCases)
+
+str(air_clean)
+summary(air_clean)
+```
+
+## Training and Testing Data
+
+The dataset is randomly divided into 70% training data and 30% testing data. The training data will be used to develop and tune the models, while the testing data will be used to evaluate their predictive performance.
+
+A random seed is set to ensure reproducibility. The same training and testing datasets will be used for all three machine learning methods to ensure a fair comparison.
+
+```{r}
+set.seed(202020)
+
+train_index <- sample(1:nrow(air_clean),
+                      0.7 * nrow(air_clean))
+
+air_train <- air_clean[train_index, ]
+air_test <- air_clean[-train_index, ]
+
+dim(air_train)
+dim(air_test)
+```
+
+## Exploratory Data Analysis
+
+Exploratory data analysis is performed on the training dataset to examine the outcome distributions and relationships between predictors before model development.
+
+### Outcome Distributions
+
+We examine the distributions of respiratory and cardiovascular cases using histograms to assess skewness and determine whether a transformation is needed.
+
+```{r}
+# Respiratory cases distribution
+resp_plot <- ggplot(air_train, aes(x = RespiratoryCases)) +
+  geom_histogram(binwidth = 1, fill = "lightblue", color = "black") +
+  labs(title = "Distribution of Respiratory Cases",
+       x = "Number of Respiratory Cases",
+       y = "Frequency") +
+  theme_minimal()
+
+resp_plot
+
+ggsave(here("output", "respiratory_distribution.png"),
+       plot = resp_plot, width = 7, height = 5, dpi = 300)
+
+# Cardiovascular cases distribution
+cardio_plot <- ggplot(air_train, aes(x = CardiovascularCases)) +
+  geom_histogram(binwidth = 1, fill = "lightblue", color = "black") +
+  labs(title = "Distribution of Cardiovascular Cases",
+       x = "Number of Cardiovascular Cases",
+       y = "Frequency") +
+  theme_minimal()
+
+cardio_plot
+
+ggsave(here("output", "cardiovascular_distribution.png"),
+       plot = cardio_plot, width = 7, height = 5, dpi = 300)
+```
+
+*The distribution of respiratory cases is approximately symmetric with slight right skewness, while the distribution of cardiovascular cases is moderately right-skewed. Since neither outcome is highly skewed, we will retain both outcomes on their original scale without applying a log transformation.*
+
+
+### Correlation Between Predictors
+
+We examine the correlations between the six predictors to identify potential multicollinearity. Strong correlations between predictors may lead to unstable coefficient estimates in multiple linear regression.
+
+```{r}
+predictors <- air_train %>%
+  select(AQI, PM10, PM2_5, NO2, SO2, O3)
+
+cor_matrix <- cor(predictors)
+
+round(cor_matrix, 2)
+```
+
+All correlations between predictors are close to zero, ranging from −0.02 to 0.03. This suggests that multicollinearity is unlikely to be a concern. Therefore, all six predictors will be retained for model development.
+
+## Save Prepared Data and Cross-Validation Settings
+
+The training and testing datasets and five-fold cross-validation settings are saved for use by all team members. This ensures that all models use the same data and cross-validation folds for a fair comparison.
+
+```{r}
+# Set up cross-validation
+set.seed(303030)
+
+cv_folds <- createFolds(seq_len(nrow(air_train)),
+                        k = 5, returnTrain = TRUE)
+
+ctrl <- trainControl(method = "cv",
+                     number = 5,
+                     index = cv_folds)
+
+# Save prepared datasets
+saveRDS(air_train, here("data", "air_train.rds"))
+saveRDS(air_test, here("data", "air_test.rds"))
+
+# Save cross-validation settings
+saveRDS(ctrl, here("data", "cv_control.rds"))
+```
+ 
+
