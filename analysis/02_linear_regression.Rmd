@@ -31,7 +31,7 @@ ggpairs(air_train %>%
 
 ```
 
-## Simple Linear Regression
+## Multiple Linear Regression
 ```{r fitting, message=FALSE, warning=FALSE}
 lm_resp <- lm(RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
               data = air_train)
@@ -51,11 +51,17 @@ ggplot(df_resp, aes(x = y_hat, y = residuals)) +
   geom_smooth() +
   theme_bw()
 
+ggsave(here("output", "linear_resp_residuals.png"),
+       width = 7, height = 5, dpi = 300)
+
 df_cardio <- data.frame(residuals = residuals(lm_cardio), y_hat = predict(lm_cardio))
 ggplot(df_cardio, aes(x = y_hat, y = residuals)) +
   geom_point() +
   geom_smooth() +
   theme_bw()
+
+ggsave(here("output", "linear_cardio_residuals.png"),
+       width = 7, height = 5, dpi = 300)
 ```
 ## Test MSE
 ```{r test}

@@ -41,8 +41,19 @@ cardio_Y_test  <- air_test$CardiovascularCases
 fit_resp <- glmnet(resp_X_train, resp_Y_train)
 plot(fit_resp)
 
+png(here("output", "lasso_resp_coefficients.png"),
+    width = 7, height = 5, units = "in", res = 300)
+plot(fit_resp)
+dev.off()
+
 fit_cardio <- glmnet(cardio_X_train, cardio_Y_train)
 plot(fit_cardio)
+
+png(here("output", "lasso_cardio_coefficients.png"),
+    width = 7, height = 5, units = "in", res = 300)
+plot(fit_cardio)
+dev.off()
+
 ```
 
 ## CV
@@ -50,12 +61,22 @@ plot(fit_cardio)
 set.seed(202020)
 cv_resp <- cv.glmnet(resp_X_train, resp_Y_train, nfolds = 5)
 plot(cv_resp)
-cv_resp$lambda
+cv_resp$lambda.min
+
+png(here("output", "lasso_resp_cv.png"),
+    width = 7, height = 5, units = "in", res = 300)
+plot(cv_resp)
+dev.off()
 
 set.seed(202020)
 cv_cardio <- cv.glmnet(cardio_X_train, cardio_Y_train, nfolds = 5)
 plot(cv_cardio)
-cv_cardio$lambda
+cv_cardio$lambda.min
+
+png(here("output", "lasso_cardio_cv.png"),
+    width = 7, height = 5, units = "in", res = 300)
+plot(cv_cardio)
+dev.off()
 ```
 
 ## Predictors

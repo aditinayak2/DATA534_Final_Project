@@ -37,7 +37,7 @@ set.seed(303030)
 
 ctrl <- trainControl(
   method = "cv",
-  number = 10
+  number = 5
 )
 ```
 
@@ -51,9 +51,10 @@ rf_resp <- train(
   data = air_train,
   method = "rf",
   trControl = ctrl,
-  tuneGrid = data.frame(mtry = 2),
+  tuneGrid = data.frame(mtry = c(2,4,6)),
   ntree = 100
 )
+
 
 rf_resp
 ```
@@ -67,7 +68,7 @@ rf_cardio <- train(
   data = air_train,
   method = "rf",
   trControl = ctrl,
-  tuneGrid = data.frame(mtry = 2),
+  tuneGrid = data.frame(mtry =c(2,4,6)),
   ntree = 100
 )
 
@@ -96,7 +97,17 @@ varImp(rf_cardio)
 ```{r rf-variable-importance-plots}
 plot(varImp(rf_resp), main = "Respiratory Cases - Variable Importance")
 
+png(here("output", "rf_resp_importance.png"),
+    width = 7, height = 5, units = "in", res = 300)
+print(plot(varImp(rf_resp), main = "Respiratory Cases - Variable Importance"))
+dev.off()
+
 plot(varImp(rf_cardio), main = "Cardiovascular Cases - Variable Importance")
+
+png(here("output", "rf_cardio_importance.png"),
+    width = 7, height = 5, units = "in", res = 300)
+print(plot(varImp(rf_cardio), main = "Cardiovascular Cases - Variable Importance"))
+dev.off()
 ```
 ## Random Forest Results Summary
 
