@@ -1,0 +1,168 @@
+---
+title: "Air Quality and Health Outcomes - Model Comparison"
+author: "Group 11"
+output: html_document
+---
+
+## Load Packages
+
+```{r setup, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(here)
+library(glmnet)
+```
+
+## Load Data
+
+```{r}
+air_train <- readRDS(here("data", "air_train.rds"))
+air_test  <- readRDS(here("data", "air_test.rds"))
+```
+
+## Calculate Linear Regression Test MSE
+
+```{r}
+lm_resp <- lm(
+  RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train
+)
+
+lm_cardio <- lm(
+  CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train
+)
+
+lm_mse_resp <- mean(
+  (air_test$RespiratoryCases -
+     predict(lm_resp, newdata = air_test))^2
+)
+
+lm_mse_cardio <- mean(
+  (air_test$CardiovascularCases -
+     predict(lm_cardio, newdata = air_test))^2
+)
+```
+
+## Calculate LASSO Test MSE
+
+```{r}
+resp_X_train <- model.matrix(
+  RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train
+)[, -1]
+
+resp_X_test <- model.matrix(
+  RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_test
+)[, -1]
+
+cardio_X_train <- model.matrix(
+  CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train
+)[, -1]
+
+cardio_X_test <- model.matrix(
+  CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_test
+)[, -1]
+
+set.seed(202020)
+cv_resp <- cv.glmnet(
+  resp_X_train,
+  air_train$RespiratoryCases,
+  nfolds = 5
+)
+
+set.seed(202020)
+cv_cardio <- cv.glmnet(
+  cardio_X_train,
+  air_train$CardiovascularCases,
+  nfolds = 5
+)
+
+lasso_mse_resp <- mean(
+  (air_test$RespiratoryCases -
+     predict(cv_resp, newx = resp_X_test, s = "lambda.min"))^2
+)
+
+lasso_mse_cardio <- mean(
+  (air_test$CardiovascularCases -
+     predict(cv_cardio, newx = cardio_X_test, s = "lambda.min"))^2
+)
+```
+
+## Model Comparison
+
+```{r}
+model_results <- data.frame(
+  Outcome = c("Respiratory Cases", "Cardiovascular Cases"),
+  Linear_Regression = c(lm_mse_resp, lm_mse_cardio),
+  LASSO = c(lasso_mse_resp, lasso_mse_cardio),
+  Random_Forest = c(10.57, 5.01)
+)
+
+model_results
+
+# Check that all six MSE values are available
+stopifnot(!anyNA(model_results))
+```
+
+## Identify Best-Performing Models
+
+```{r}
+best_models <- model_results %>%
+  pivot_longer(
+    cols = -Outcome,
+    names_to = "Model",
+    values_to = "Test_MSE"
+  ) %>%
+  group_by(Outcome) %>%
+  slice_min(Test_MSE, n = 1, with_ties = TRUE) %>%
+  ungroup()
+
+best_models
+```
+
+## Visualize Model Comparison
+
+```{r}
+mse_long <- model_results %>%
+  pivot_longer(
+    cols = -Outcome,
+    names_to = "Model",
+    values_to = "Test_MSE"
+  )
+
+mse_plot <- ggplot(
+  mse_long,
+  aes(x = Model, y = Test_MSE, fill = Model)
+) +
+  geom_col() +
+  facet_wrap(~ Outcome, scales = "free_y") +
+  scale_x_discrete(labels = c(
+    "Linear_Regression" = "Linear Regression",
+    "LASSO" = "LASSO",
+    "Random_Forest" = "Random Forest"
+  )) +
+  labs(
+    title = "Test MSE Comparison Across Regression Models",
+    x = "Regression Model",
+    y = "Test Mean Squared Error"
+  ) +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 20, hjust = 1)
+  )
+
+mse_plot
+
+ggsave(
+  here("output", "model_comparison.png"),
+  plot = mse_plot,
+  width = 9,
+  height = 5,
+  dpi = 300
+)
+```
+
