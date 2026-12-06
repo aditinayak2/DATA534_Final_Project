@@ -1,0 +1,115 @@
+---
+title: "Air Quality and Health Outcomes - Random Forest Regression"
+author: "Group 11"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+## Load Packages
+
+```{r packages, message=FALSE, warning=FALSE}
+library(here)
+library(caret)
+library(randomForest)
+```
+
+## Load Data
+
+```{r loading, message=FALSE, warning=FALSE}
+air_train <- readRDS(here("data", "air_train.rds"))
+air_test  <- readRDS(here("data", "air_test.rds"))
+
+head(air_train)
+head(air_test)
+```
+
+## Set Up Cross-Validation
+
+```{r cross-validation}
+set.seed(303030)
+
+ctrl <- trainControl(
+  method = "cv",
+  number = 10
+)
+```
+
+## Random Forest - Respiratory Cases
+
+```{r rf-respiratory}
+set.seed(303030)
+
+rf_resp <- train(
+  RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train,
+  method = "rf",
+  trControl = ctrl,
+  tuneGrid = data.frame(mtry = 2),
+  ntree = 100
+)
+
+rf_resp
+```
+## Random Forest - Cardiovascular Cases
+
+```{r rf-cardiovascular}
+set.seed(303030)
+
+rf_cardio <- train(
+  CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+  data = air_train,
+  method = "rf",
+  trControl = ctrl,
+  tuneGrid = data.frame(mtry = 2),
+  ntree = 100
+)
+
+rf_cardio
+```
+## Test MSE
+
+```{r rf-test-mse}
+pred_resp_rf <- predict(rf_resp, newdata = air_test)
+mse_resp_rf <- mean((air_test$RespiratoryCases - pred_resp_rf)^2)
+mse_resp_rf
+
+pred_cardio_rf <- predict(rf_cardio, newdata = air_test)
+mse_cardio_rf <- mean((air_test$CardiovascularCases - pred_cardio_rf)^2)
+mse_cardio_rf
+```
+
+## Variable Importance
+
+```{r rf-variable-importance}
+varImp(rf_resp)
+varImp(rf_cardio)
+```
+## Variable Importance Plots
+
+```{r rf-variable-importance-plots}
+plot(varImp(rf_resp), main = "Respiratory Cases - Variable Importance")
+
+plot(varImp(rf_cardio), main = "Cardiovascular Cases - Variable Importance")
+```
+## Random Forest Results Summary
+
+```{r rf-summary}
+results_rf <- data.frame(
+  Outcome = c("Respiratory Cases", "Cardiovascular Cases"),
+  Test_MSE = c(mse_resp_rf, mse_cardio_rf)
+)
+
+results_rf
+```
+
+
+
+
+
