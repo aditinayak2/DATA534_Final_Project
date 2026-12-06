@@ -40,10 +40,3 @@ entered from the results of 04_random_forest.html.
 
 All models use the same 70/30 training and testing datasets
 and are evaluated using test mean squared error (MSE).
-
-GitHub Repository:
-https://github.com/aditinayak2/DATA534_Final_Project
-
-The repository contains the dataset, R Markdown files,
-generated figures, package dependencies, and instructions
-for reproducing the analysis.
