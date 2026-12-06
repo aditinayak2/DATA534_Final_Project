@@ -1,0 +1,69 @@
+---
+title: "Air Quality and Health Outcomes - Linear Regression"
+author: "Group 11"
+output: html_document
+---
+
+## Load Packages
+
+```{r packages, message=FALSE, warning=FALSE}
+library(here)
+library(ggplot2)
+library(GGally)
+library(dplyr)
+```
+
+## Load Data
+
+```{r laoding, message=FALSE, warning=FALSE}
+air_train <- readRDS(here("data", "air_train.rds"))
+air_test  <- readRDS(here("data", "air_test.rds"))
+head(air_test)
+head(air_train)
+```
+
+
+## Checking Predictors
+
+```{r check, message=FALSE, warning=FALSE}
+ggpairs(air_train %>% 
+  select(AQI, PM10, PM2_5, NO2, SO2, O3))
+
+```
+
+## Simple Linear Regression
+```{r fitting, message=FALSE, warning=FALSE}
+lm_resp <- lm(RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+              data = air_train)
+summary(lm_resp)
+confint(lm_resp)
+
+lm_cardio <- lm(CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+                data = air_train)
+summary(lm_cardio)
+confint(lm_cardio)
+```
+
+```{r plot, message=FALSE, warning=FALSE}
+df_resp <- data.frame(residuals = residuals(lm_resp), y_hat = predict(lm_resp))
+ggplot(df_resp, aes(x = y_hat, y = residuals)) +
+  geom_point() +
+  geom_smooth() +
+  theme_bw()
+
+df_cardio <- data.frame(residuals = residuals(lm_cardio), y_hat = predict(lm_cardio))
+ggplot(df_cardio, aes(x = y_hat, y = residuals)) +
+  geom_point() +
+  geom_smooth() +
+  theme_bw()
+```
+## Test MSE
+```{r test}
+pred_cardio <- predict(lm_cardio, newdata = air_test)
+mse_cardio  <- mean((air_test$CardiovascularCases - pred_cardio)^2)
+mse_cardio
+
+pred_resp <- predict(lm_resp, newdata = air_test)
+mse_resp  <- mean((air_test$RespiratoryCases - pred_resp)^2)
+mse_resp
+```
