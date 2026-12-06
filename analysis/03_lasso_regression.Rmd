@@ -1,0 +1,78 @@
+---
+title: "Air Quality and Health Outcomes - LASSO Regression"
+author: "Group 11"
+output: html_document
+---
+
+## Load Packages
+
+```{r packages, message=FALSE, warning=FALSE}
+library(here)
+library(glmnet)
+```
+
+## Load Data
+
+```{r laoding, message=FALSE, warning=FALSE}
+air_train <- readRDS(here("data", "air_train.rds"))
+air_test  <- readRDS(here("data", "air_test.rds"))
+```
+
+## Predictors and Outcomes
+```{r predictors, message=FALSE, warning=FALSE}
+
+resp_X_train <- model.matrix(RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+                             data = air_train)[, -1]
+resp_Y_train <- air_train$RespiratoryCases
+resp_X_test  <- model.matrix(RespiratoryCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+                             data = air_test)[, -1]
+resp_Y_test  <- air_test$RespiratoryCases
+
+cardio_X_train <- model.matrix(CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+                               data = air_train)[, -1]
+cardio_Y_train <- air_train$CardiovascularCases
+cardio_X_test  <- model.matrix(CardiovascularCases ~ AQI + PM10 + PM2_5 + NO2 + SO2 + O3,
+                               data = air_test)[, -1]
+cardio_Y_test  <- air_test$CardiovascularCases
+```
+
+## GLMNET
+```{r glmnet, message=FALSE, warning=FALSE}
+fit_resp <- glmnet(resp_X_train, resp_Y_train)
+plot(fit_resp)
+
+fit_cardio <- glmnet(cardio_X_train, cardio_Y_train)
+plot(fit_cardio)
+```
+
+## CV
+```{r cv, message=FALSE, warning=FALSE}
+set.seed(202020)
+cv_resp <- cv.glmnet(resp_X_train, resp_Y_train, nfolds = 5)
+plot(cv_resp)
+cv_resp$lambda
+
+set.seed(202020)
+cv_cardio <- cv.glmnet(cardio_X_train, cardio_Y_train, nfolds = 5)
+plot(cv_cardio)
+cv_cardio$lambda
+```
+
+## Predictors
+
+```{r coef, message=FALSE, warning=FALSE}
+coef(cv_resp, s = "lambda.min")
+coef(cv_cardio, s = "lambda.min")
+```
+
+## Test MSE
+
+```{r test-mse, message=FALSE, warning=FALSE}
+pred_resp <- predict(cv_resp, newx = resp_X_test, s = "lambda.min")
+mse_resp  <- mean((resp_Y_test - pred_resp)^2)
+mse_resp
+
+pred_cardio <- predict(cv_cardio, newx = cardio_X_test, s = "lambda.min")
+mse_cardio  <- mean((cardio_Y_test - pred_cardio)^2)
+mse_cardio
+```
