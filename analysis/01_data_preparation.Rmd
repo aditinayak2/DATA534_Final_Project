@@ -126,27 +126,16 @@ round(cor_matrix, 2)
 
 All correlations between predictors are close to zero, ranging from −0.02 to 0.03. This suggests that multicollinearity is unlikely to be a concern. Therefore, all six predictors will be retained for model development.
 
-## Save Prepared Data and Cross-Validation Settings
+## Save Prepared Data
 
-The training and testing datasets and five-fold cross-validation settings are saved for use by all team members. This ensures that all models use the same data and cross-validation folds for a fair comparison.
+The training and testing datasets are saved for use by all team members.
+Five-fold cross-validation is performed during hyperparameter tuning
+for LASSO and random forest regression. All three models are evaluated
+using mean squared error (MSE) on the same held-out test dataset to
+ensure a fair comparison.
 
 ```{r}
-# Set up cross-validation
-set.seed(303030)
-
-cv_folds <- createFolds(seq_len(nrow(air_train)),
-                        k = 5, returnTrain = TRUE)
-
-ctrl <- trainControl(method = "cv",
-                     number = 5,
-                     index = cv_folds)
-
 # Save prepared datasets
 saveRDS(air_train, here("data", "air_train.rds"))
 saveRDS(air_test, here("data", "air_test.rds"))
-
-# Save cross-validation settings
-saveRDS(ctrl, here("data", "cv_control.rds"))
 ```
- 
-

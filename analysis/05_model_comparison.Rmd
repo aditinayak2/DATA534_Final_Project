@@ -98,7 +98,7 @@ model_results <- data.frame(
   Outcome = c("Respiratory Cases", "Cardiovascular Cases"),
   Linear_Regression = c(lm_mse_resp, lm_mse_cardio),
   LASSO = c(lasso_mse_resp, lasso_mse_cardio),
-  Random_Forest = c(10.57, 5.01)
+  Random_Forest = c(10.62261, 5.037169)
 )
 
 model_results
