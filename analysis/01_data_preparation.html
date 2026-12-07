@@ -573,28 +573,16 @@ concern. Therefore, all six predictors will be retained for model
 development.</p>
 </div>
 </div>
-<div id="save-prepared-data-and-cross-validation-settings" class="section level2">
-<h2>Save Prepared Data and Cross-Validation Settings</h2>
-<p>The training and testing datasets and five-fold cross-validation
-settings are saved for use by all team members. This ensures that all
-models use the same data and cross-validation folds for a fair
-comparison.</p>
-<pre class="r"><code># Set up cross-validation
-set.seed(303030)
-
-cv_folds &lt;- createFolds(seq_len(nrow(air_train)),
-                        k = 5, returnTrain = TRUE)
-
-ctrl &lt;- trainControl(method = &quot;cv&quot;,
-                     number = 5,
-                     index = cv_folds)
-
-# Save prepared datasets
+<div id="save-prepared-data" class="section level2">
+<h2>Save Prepared Data</h2>
+<p>The training and testing datasets are saved for use by all team
+members. Five-fold cross-validation is performed during hyperparameter
+tuning for LASSO and random forest regression. All three models are
+evaluated using mean squared error (MSE) on the same held-out test
+dataset to ensure a fair comparison.</p>
+<pre class="r"><code># Save prepared datasets
 saveRDS(air_train, here(&quot;data&quot;, &quot;air_train.rds&quot;))
-saveRDS(air_test, here(&quot;data&quot;, &quot;air_test.rds&quot;))
-
-# Save cross-validation settings
-saveRDS(ctrl, here(&quot;data&quot;, &quot;cv_control.rds&quot;))</code></pre>
+saveRDS(air_test, here(&quot;data&quot;, &quot;air_test.rds&quot;))</code></pre>
 </div>
 
 
